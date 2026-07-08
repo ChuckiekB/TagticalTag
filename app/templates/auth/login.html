@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Tagtical{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height:78vh">
+  <div class="col-11 col-sm-8 col-md-5 col-lg-4">
+
+    <div class="text-center mb-4">
+      <span class="d-inline-grid" style="width:52px;height:52px;border-radius:14px;
+            background:var(--tg-brand);place-items:center;color:#fff;font-size:1.5rem;
+            box-shadow:0 10px 24px -8px color-mix(in srgb, var(--tg-brand) 60%, transparent)">
+        <i class="bi bi-broadcast-pin"></i></span>
+      <h1 class="h4 fw-bold mt-3 mb-1">Welcome back</h1>
+      <p class="text-muted small mb-0">Sign in to your Tagtical workspace</p>
+    </div>
+
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post" action="{{ url_for('auth.login') }}">
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" required autofocus
+                   placeholder="you@company.com">
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required
+                   placeholder="••••••••">
+          </div>
+          <button class="btn btn-brand w-100" type="submit">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Sign in</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="text-center mt-3">
+      <span class="tg-pill muted">
+        <i class="bi bi-info-circle"></i>Demo: admin@tagtical.io / tagtical123</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

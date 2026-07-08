@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Events · Tagtical{% endblock %}
+{% block content %}
+
+<div class="tg-page-head">
+  <div>
+    <h1>Tap events</h1>
+    <div class="sub">{{ '{:,}'.format(total) }} event{{ '' if total == 1 else 's' }} match your filters</div>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('client.events_csv', **args) }}">
+    <i class="bi bi-download me-1"></i>Export CSV</a>
+</div>
+
+<!-- Filter bar ----------------------------------------------------------- -->
+<form class="card mb-4" method="get">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-6 col-md-3">
+        <label class="form-label">Tag</label>
+        <select name="tag_id" class="form-select form-select-sm">
+          <option value="">All tags</option>
+          {% for t in tags %}
+          <option value="{{ t.id }}" {% if args.get('tag_id')==t.id %}selected{% endif %}>{{ t.internal_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Device</label>
+        <select name="device" class="form-select form-select-sm">
+          <option value="">Any</option>
+          {% for d in ['mobile','tablet','desktop','bot'] %}
+          <option value="{{ d }}" {% if args.get('device')==d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Method</label>
+        <select name="scan_method" class="form-select form-select-sm">
+          <option value="">Any</option>
+          <option value="nfc" {% if args.get('scan_method')=='nfc' %}selected{% endif %}>NFC</option>
+          <option value="qr" {% if args.get('scan_method')=='qr' %}selected{% endif %}>QR</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">From</label>
+        <input type="date" name="start" value="{{ args.get('start','') }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">To</label>
+        <input type="date" name="end" value="{{ args.get('end','') }}" class="form-control form-control-sm">
+      </div>
+      <div class="col-6 col-md-1 d-grid">
+        <button class="btn btn-brand btn-sm"><i class="bi bi-funnel"></i></button>
+      </div>
+    </div>
+    {% if args %}
+    <div class="mt-3 d-flex align-items-center gap-2 flex-wrap">
+      <span class="text-muted small">Active:</span>
+      {% for k, v in args.items() %}
+        {% if v %}<span class="tg-pill">{{ k.replace('_',' ') }}: {{ v }}</span>{% endif %}
+      {% endfor %}
+      <a class="small ms-1" href="{{ url_for('client.events') }}">Clear all</a>
+    </div>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Events table --------------------------------------------------------- -->
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Time (UTC)</th><th>Method</th><th>Device</th><th>Browser</th>
+          <th>OS</th><th>Country</th><th class="text-center">Conv.</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="small" style="font-variant-numeric:tabular-nums;white-space:nowrap">
+            {{ e.tap_timestamp_utc.strftime('%b %d, %Y') }}
+            <span class="text-muted">{{ e.tap_timestamp_utc.strftime('%H:%M') }}</span>
+          </td>
+          <td>
+            {% if e.scan_method == 'nfc' %}
+              <span class="tg-pill"><i class="bi bi-broadcast"></i>NFC</span>
+            {% else %}
+              <span class="tg-pill"><i class="bi bi-qr-code"></i>QR</span>
+            {% endif %}
+          </td>
+          <td>{{ e.device_type or '—' }}</td>
+          <td>{{ e.browser_family or '—' }}</td>
+          <td>{{ e.os_family or '—' }}</td>
+          <td>{{ e.country or '—' }}</td>
+          <td class="text-center">
+            {% if e.conversion_flag %}
+              <i class="bi bi-check-circle-fill text-success"></i>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="tg-empty">
+            <i class="bi bi-activity"></i>
+            No events match these filters.
+            {% if args %}<div class="mt-2"><a href="{{ url_for('client.events') }}">Clear filters</a></div>{% endif %}
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pagination ----------------------------------------------------------- -->
+{% set pages = (total // per_page) + (1 if total % per_page else 0) %}
+{% if pages > 1 %}
+<div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2">
+  <span class="text-muted small">
+    Showing {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total] | min }} of {{ '{:,}'.format(total) }}
+  </span>
+  <nav>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {% if page == 1 %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('client.events', page=page-1, **args) }}"><i class="bi bi-chevron-left"></i></a>
+      </li>
+      {% for p in range(1, pages+1) %}
+        {% if p == 1 or p == pages or (p >= page-2 and p <= page+2) %}
+        <li class="page-item {% if p==page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('client.events', page=p, **args) }}">{{ p }}</a></li>
+        {% elif p == page-3 or p == page+3 %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if page == pages %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('client.events', page=page+1, **args) }}"><i class="bi bi-chevron-right"></i></a>
+      </li>
+    </ul>
+  </nav>
+</div>
+{% endif %}
+
+<p class="text-muted small mt-3">
+  <i class="bi bi-info-circle me-1"></i>Referrer and UTM data are frequently blank for NFC taps — the phone opens the link directly without a referring page.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  /* Pagination themed to match the accent. */
+  .page-link { color: var(--tg-ink-2); border-radius: 8px; margin: 0 2px;
+    border-color: var(--tg-border); }
+  .page-item.active .page-link { background: var(--tg-brand); border-color: var(--tg-brand); }
+  .page-link:hover { color: var(--tg-ink); }
+</style>
+{% endblock %}

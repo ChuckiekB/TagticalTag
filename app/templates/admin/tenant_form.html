@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}New tenant · Tagtical{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+
+    <div class="mb-3">
+      <a class="text-muted small" href="{{ url_for('admin.dashboard') }}">
+        <i class="bi bi-chevron-left"></i> Platform overview</a>
+    </div>
+
+    <div class="tg-page-head">
+      <div><h1>Create tenant</h1>
+        <div class="sub">Provision a new business workspace and optionally its first admin.</div>
+      </div>
+    </div>
+
+    <form method="post" class="card">
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Business name</label>
+          <input name="name" class="form-control" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Plan</label>
+          <select name="plan" class="form-select">
+            {% for p in plans %}<option value="{{ p }}" {% if p=='trial' %}selected{% endif %}>{{ p }}</option>{% endfor %}
+          </select>
+          <div class="form-text">Solo $6/mo · Business $29/mo · Events $199/event · Asset $49/mo (annual default).</div>
+        </div>
+
+        <hr class="my-4">
+        <div class="mb-3">
+          <div class="fw-semibold">First tenant admin <span class="text-muted fw-normal">(optional)</span></div>
+          <div class="text-muted small">Create the account that will manage this workspace.</div>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Admin name</label>
+            <input name="admin_name" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Admin email</label>
+            <input type="email" name="admin_email" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Admin password</label>
+            <input type="password" name="admin_password" class="form-control"></div>
+        </div>
+      </div>
+      <div class="card-footer d-flex gap-2">
+        <button class="btn btn-brand" type="submit"><i class="bi bi-check-lg me-1"></i>Create tenant</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('admin.dashboard') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

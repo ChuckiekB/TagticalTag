@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ tenant.name if tenant else 'Tagtical' }}{% endblock %}
+{% block content %}
+
+<div class="tg-page-head">
+  <div>
+    <h1>{{ tenant.name if tenant else 'Dashboard' }}</h1>
+    <div class="sub">Tap analytics · rolling 30-day window</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('client.events') }}">
+      <i class="bi bi-activity me-1"></i>View events</a>
+    <a class="btn btn-brand" href="{{ url_for('client.tag_create') }}">
+      <i class="bi bi-plus-lg me-1"></i>New tag</a>
+  </div>
+</div>
+
+<!-- KPI cards ------------------------------------------------------------ -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi h-100"><div class="card-body">
+      <div class="kpi-head">
+        <span class="kpi-label">Total taps</span>
+        <span class="kpi-ic"><i class="bi bi-hand-index-thumb"></i></span>
+      </div>
+      <div class="kpi-val">{{ '{:,}'.format(summary.total_taps) }}</div>
+      <div class="kpi-sub">{{ summary.taps_week }} in the last 7 days</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-2 h-100"><div class="card-body">
+      <div class="kpi-head">
+        <span class="kpi-label">Taps today</span>
+        <span class="kpi-ic"><i class="bi bi-calendar-check"></i></span>
+      </div>
+      <div class="kpi-val">{{ '{:,}'.format(summary.taps_today) }}</div>
+      <div class="kpi-sub">{{ summary.taps_month }} this month</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-4 h-100"><div class="card-body">
+      <div class="kpi-head">
+        <span class="kpi-label">Unique visitors
+          <i class="bi bi-info-circle" style="cursor:help"
+             title="Estimate — daily-rotating hash; shared IPs undercount."></i></span>
+        <span class="kpi-ic"><i class="bi bi-people"></i></span>
+      </div>
+      <div class="kpi-val">~{{ '{:,}'.format(summary.unique_visitors) }}</div>
+      <div class="kpi-sub">estimated, last 30 days</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-3 h-100"><div class="card-body">
+      <div class="kpi-head">
+        <span class="kpi-label">Conversion rate</span>
+        <span class="kpi-ic"><i class="bi bi-graph-up-arrow"></i></span>
+      </div>
+      <div class="kpi-val">{{ summary.conversion_rate }}%</div>
+      <div class="kpi-sub">{{ summary.total_conversions }} conversions</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- Line chart + device split ------------------------------------------- -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Taps per day</span>
+        <span class="tg-pill muted">30d</span>
+      </div>
+      <div class="card-body">
+        <canvas id="tapsChart" height="112"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">By device</div>
+      <div class="card-body d-flex align-items-center">
+        {% if summary.by_device %}
+        <canvas id="deviceChart" height="200"></canvas>
+        {% else %}
+        <div class="tg-empty w-100"><i class="bi bi-phone"></i>No device data yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top tags + conversions ---------------------------------------------- -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card table-card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Top tags</span>
+        <a class="tg-pill muted" href="{{ url_for('client.tags_list') }}">All tags <i class="bi bi-chevron-right"></i></a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Tag</th><th class="text-end">Taps</th><th class="text-end" style="width:34%">Share</th></tr></thead>
+          <tbody>
+            {% set max_taps = (summary.top_tags | map(attribute='taps') | max) if summary.top_tags else 0 %}
+            {% for t in summary.top_tags %}
+            <tr>
+              <td>
+                <a href="{{ url_for('client.tag_detail', tag_id=t.tag_id) }}" class="fw-semibold">{{ t.name }}</a>
+                <div class="text-muted small"><code>/t/{{ t.slug }}</code></div>
+              </td>
+              <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums">{{ '{:,}'.format(t.taps) }}</td>
+              <td class="text-end">
+                <div class="d-flex align-items-center justify-content-end gap-2">
+                  <div class="flex-grow-1" style="height:7px;background:#eef1f5;border-radius:99px;max-width:120px">
+                    <div style="height:7px;border-radius:99px;background:var(--tg-brand);
+                                width:{{ (100 * t.taps / max_taps) if max_taps else 0 }}%"></div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3"><div class="tg-empty"><i class="bi bi-tags"></i>No taps recorded yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card table-card h-100">
+      <div class="card-header">Conversions by type</div>
+      <div class="table-responsive">
+        <table class="table table-hover">
+          <thead><tr><th>Type</th><th class="text-end">Count</th></tr></thead>
+          <tbody>
+            {% for c in summary.conversions_by_type %}
+            <tr>
+              <td class="text-capitalize">{{ c.label.replace('_',' ') }}</td>
+              <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums">{{ c.count }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="2"><div class="tg-empty"><i class="bi bi-check2-circle"></i>No conversions yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Data reliability note ----------------------------------------------- -->
+<div class="card">
+  <div class="card-body d-flex gap-3">
+    <div class="text-brand" style="font-size:1.25rem;line-height:1"><i class="bi bi-shield-check"></i></div>
+    <div class="small text-muted">
+      <strong class="text-dark">How to read this data.</strong>
+      Device, browser, OS and scan method are <em>reliable</em> (read from the request).
+      Referrer and UTM tags are <em>often empty</em> for NFC taps (the phone opens the link directly).
+      Country/region are <em>approximate</em> and city is <em>weak</em> (IP-based geolocation).
+      IPs are hashed, never stored raw. Unique visitors are an <em>estimate</em>.
+      Conversions require a follow-up ping and are legitimately fewer than taps.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const byDay = {{ summary.by_day | tojson }};
+  const byDevice = {{ summary.by_device | tojson }};
+  const css = getComputedStyle(document.documentElement);
+  const brand = css.getPropertyValue('--tg-brand').trim() || '#2563eb';
+  const ink3 = '#94a3b8';
+  const grid = 'rgba(148,163,184,.16)';
+
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.color = ink3;
+
+  // Gradient fill for the line chart.
+  const tapsCtx = document.getElementById('tapsChart');
+  const g = tapsCtx.getContext('2d').createLinearGradient(0, 0, 0, 240);
+  g.addColorStop(0, brand + '33');
+  g.addColorStop(1, brand + '00');
+
+  new Chart(tapsCtx, {
+    type: 'line',
+    data: {
+      labels: byDay.map(d => d.date),
+      datasets: [{
+        label: 'Taps', data: byDay.map(d => d.count),
+        borderColor: brand, backgroundColor: g, fill: true,
+        tension: .35, borderWidth: 2.5, pointRadius: 0,
+        pointHoverRadius: 5, pointHoverBackgroundColor: brand,
+        pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2
+      }]
+    },
+    options: {
+      maintainAspectRatio: true, responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0f172a', padding: 10, cornerRadius: 8,
+          titleColor: '#fff', bodyColor: '#e2e8f0', displayColors: false
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 },
+             border: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 },
+             grid: { color: grid }, border: { display: false } }
+      }
+    }
+  });
+
+  const devCanvas = document.getElementById('deviceChart');
+  if (devCanvas) {
+    const ramp = [brand, '#94a3b8', '#f59e0b', '#10b981', '#ef4444'];
+    new Chart(devCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: byDevice.map(d => d.label),
+        datasets: [{ data: byDevice.map(d => d.count), backgroundColor: ramp,
+          borderWidth: 2, borderColor: '#fff', hoverOffset: 6 }]
+      },
+      options: {
+        cutout: '64%', maintainAspectRatio: true,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9,
+            usePointStyle: true, pointStyle: 'circle', padding: 14,
+            font: { size: 12 } } },
+          tooltip: { backgroundColor: '#0f172a', padding: 10, cornerRadius: 8 }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

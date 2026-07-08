@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Platform · Tagtical{% endblock %}
+{% block content %}
+
+<div class="tg-page-head">
+  <div>
+    <h1>Platform overview</h1>
+    <div class="sub">All tenants across the Tagtical platform</div>
+  </div>
+  <a class="btn btn-brand" href="{{ url_for('admin.create_tenant') }}">
+    <i class="bi bi-plus-lg me-1"></i>New tenant</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card kpi h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Tenants</span>
+        <span class="kpi-ic"><i class="bi bi-buildings"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(tenant_count) }}</div>
+      <div class="kpi-sub">{{ active_tenants }} active on billing</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-3 h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Active (billing)</span>
+        <span class="kpi-ic"><i class="bi bi-credit-card"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(active_tenants) }}</div>
+      <div class="kpi-sub">paying / trialing</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-4 h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Users</span>
+        <span class="kpi-ic"><i class="bi bi-people"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(user_count) }}</div>
+      <div class="kpi-sub">across all tenants</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card kpi kpi-tint-2 h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Total taps</span>
+        <span class="kpi-ic"><i class="bi bi-hand-index-thumb"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(tap_count) }}</div>
+      <div class="kpi-sub">platform-wide</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="card-header">Tenants</div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Name</th><th>Plan</th><th>Status</th>
+          <th class="text-end">Tags</th><th class="text-end">Taps</th></tr>
+      </thead>
+      <tbody>
+      {% for row in tenants %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin.tenant_detail', tenant_id=row.tenant.id) }}" class="fw-semibold">{{ row.tenant.name }}</a>
+            <div class="text-muted small"><code>/{{ row.tenant.slug }}</code></div>
+          </td>
+          <td><span class="tg-pill muted text-uppercase">{{ row.tenant.plan }}</span></td>
+          <td>
+            {% if row.tenant.status == 'active' %}<span class="tg-pill ok"><span class="dot"></span>Active</span>
+            {% elif row.tenant.status == 'suspended' %}<span class="tg-pill warn"><span class="dot"></span>Suspended</span>
+            {% else %}<span class="tg-pill muted"><i class="bi bi-archive"></i>Archived</span>{% endif %}
+          </td>
+          <td class="text-end" style="font-variant-numeric:tabular-nums">{{ '{:,}'.format(row.tags) }}</td>
+          <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums">{{ '{:,}'.format(row.taps) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5">
+          <div class="tg-empty"><i class="bi bi-buildings"></i>No tenants yet.
+            <div class="mt-2"><a href="{{ url_for('admin.create_tenant') }}">Create the first tenant</a></div>
+          </div>
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

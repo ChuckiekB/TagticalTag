@@ -1,0 +1,16 @@
+Alembic migration environment for Tagtical (via Flask-Migrate).
+
+This scaffold is pre-created so `flask db migrate` / `flask db upgrade` work
+out of the box. It mirrors what `flask db init` would generate.
+
+Typical workflow:
+
+    export FLASK_APP=run.py
+    flask db migrate -m "initial schema"   # autogenerate from app/models.py
+    flask db upgrade                        # apply to the database
+
+For a quick local start without migrations you can also just run:
+
+    flask init-db     # calls db.create_all()
+
+but migrations are preferred once you have real data.

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit tag' if tag else 'New tag' }} · Tagtical{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+
+    <div class="mb-3">
+      <a class="text-muted small"
+         href="{{ url_for('client.tag_detail', tag_id=tag.id) if tag else url_for('client.tags_list') }}">
+        <i class="bi bi-chevron-left"></i> {{ 'Back to tag' if tag else 'Tags' }}</a>
+    </div>
+
+    <div class="tg-page-head">
+      <div><h1>{{ 'Edit tag' if tag else 'New tag' }}</h1>
+        <div class="sub">{{ 'Update how this tag routes and reports.' if tag else 'Create a tag, then program its URL onto an NFC chip or QR.' }}</div>
+      </div>
+    </div>
+
+    <form method="post" class="card">
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Internal name</label>
+          <input name="internal_name" class="form-control"
+                 value="{{ tag.internal_name if tag else '' }}" required autofocus>
+          <div class="form-text">Only your team sees this.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Tag type</label>
+          <select name="tag_type" class="form-select">
+            {% for t in tag_types %}
+            <option value="{{ t }}" {% if tag and tag.tag_type==t %}selected{% endif %}>{{ t.replace('_',' ') }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Redirect URL</label>
+          <input name="redirect_url" class="form-control" placeholder="https://…"
+                 value="{{ tag.redirect_url or '' if tag else '' }}">
+          <div class="form-text">Where a tap sends people. Leave blank to use a linked destination or landing page.</div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Destination <span class="text-muted fw-normal">(optional)</span></label>
+            <select name="destination_id" class="form-select">
+              <option value="">— none —</option>
+              {% for d in destinations %}
+              <option value="{{ d.id }}" {% if tag and tag.destination_id==d.id %}selected{% endif %}>{{ d.name }} ({{ d.kind }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Campaign <span class="text-muted fw-normal">(optional)</span></label>
+            <select name="campaign_id" class="form-select">
+              <option value="">— none —</option>
+              {% for c in campaigns %}
+              <option value="{{ c.id }}" {% if tag and tag.campaign_id==c.id %}selected{% endif %}>{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        {% if tag %}
+        <div class="mt-3">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select" style="max-width:14rem">
+            <option value="active" {% if tag.status=='active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if tag.status=='inactive' %}selected{% endif %}>Inactive</option>
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-footer d-flex gap-2">
+        <button class="btn btn-brand" type="submit">
+          <i class="bi bi-check-lg me-1"></i>{{ 'Save changes' if tag else 'Create tag' }}</button>
+        <a class="btn btn-outline-secondary"
+           href="{{ url_for('client.tag_detail', tag_id=tag.id) if tag else url_for('client.tags_list') }}">Cancel</a>
+      </div>
+    </form>
+
+    {% if tag %}
+    <div class="card mt-3 border-danger-subtle">
+      <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <div class="fw-semibold">Archive this tag</div>
+          <div class="text-muted small">Its public link stops resolving, but recorded taps are kept for reporting.</div>
+        </div>
+        <form method="post" action="{{ url_for('client.tag_archive', tag_id=tag.id) }}"
+              onsubmit="return confirm('Archive this tag? Its link stops working but its taps are kept.');">
+          <button class="btn btn-outline-danger btn-sm"><i class="bi bi-archive me-1"></i>Archive tag</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

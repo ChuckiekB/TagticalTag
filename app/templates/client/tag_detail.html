@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ tag.internal_name }} · Tagtical{% endblock %}
+{% block content %}
+
+<div class="mb-3">
+  <a class="text-muted small" href="{{ url_for('client.tags_list') }}">
+    <i class="bi bi-chevron-left"></i> Tags</a>
+</div>
+
+<div class="tg-page-head">
+  <div>
+    <h1>{{ tag.internal_name }}</h1>
+    <div class="sub d-flex align-items-center gap-2 flex-wrap mt-1">
+      <span class="tg-pill muted text-capitalize">{{ tag.tag_type.replace('_',' ') }}</span>
+      {% if tag.status=='active' %}<span class="tg-pill ok"><span class="dot"></span>Active</span>
+      {% elif tag.status=='inactive' %}<span class="tg-pill muted"><span class="dot"></span>Inactive</span>
+      {% else %}<span class="tg-pill muted"><i class="bi bi-archive"></i>Archived</span>{% endif %}
+      <code>/t/{{ tag.public_slug }}</code>
+    </div>
+  </div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('client.tag_edit', tag_id=tag.id) }}">
+    <i class="bi bi-pencil me-1"></i>Edit</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Stat rail -->
+  <div class="col-md-4">
+    <div class="row g-3">
+      <div class="col-12 col-sm-6 col-md-12">
+        <div class="card kpi"><div class="card-body">
+          <div class="kpi-head">
+            <span class="kpi-label">Total taps</span>
+            <span class="kpi-ic"><i class="bi bi-hand-index-thumb"></i></span>
+          </div>
+          <div class="kpi-val">{{ '{:,}'.format(total_taps) }}</div>
+          <div class="kpi-sub">all time</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-sm-6 col-md-12">
+        <div class="card kpi kpi-tint-3"><div class="card-body">
+          <div class="kpi-head">
+            <span class="kpi-label">Conversion rate</span>
+            <span class="kpi-ic"><i class="bi bi-graph-up-arrow"></i></span>
+          </div>
+          <div class="kpi-val">{{ conv.rate if conv else 0 }}%</div>
+          <div class="kpi-sub">{{ conv.conversions if conv else 0 }} conversions · last 30d</div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <!-- Chart -->
+  <div class="col-md-8">
+    <div class="card h-100">
+      <div class="card-header">Taps per day <span class="text-muted fw-normal">· 30d</span></div>
+      <div class="card-body"><canvas id="tagChart" height="96"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Public link & QR ----------------------------------------------------- -->
+<div class="card">
+  <div class="card-header">Public link &amp; QR code</div>
+  <div class="card-body">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-8">
+        <label class="form-label">Tap destination</label>
+        <div class="input-group">
+          <input class="form-control" value="{{ public_url }}" readonly id="pubUrl">
+          <button class="btn btn-outline-secondary" type="button" onclick="copyUrl()" id="copyBtn">
+            <i class="bi bi-clipboard"></i></button>
+          <a class="btn btn-outline-secondary" href="{{ public_url }}" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right"></i></a>
+        </div>
+        <div class="form-text mt-2">
+          Program this URL onto an NFC tag, or print the QR. QR scans are recorded with
+          <code>?method=qr</code> so you can tell NFC and QR apart in your reports.
+        </div>
+      </div>
+      <div class="col-md-4 text-center">
+        <img alt="QR code for this tag" class="border rounded p-2 bg-white"
+             width="176" height="176"
+             src="https://api.qrserver.com/v1/create-qr-code/?size=176x176&data={{ public_url | urlencode }}">
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const byDay = {{ by_day | tojson }};
+  const css = getComputedStyle(document.documentElement);
+  const brand = css.getPropertyValue('--tg-brand').trim() || '#2563eb';
+  const grid = 'rgba(148,163,184,.16)';
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+  Chart.defaults.color = '#94a3b8';
+
+  new Chart(document.getElementById('tagChart'), {
+    type: 'bar',
+    data: {
+      labels: byDay.map(d => d.date),
+      datasets: [{ label: 'Taps', data: byDay.map(d => d.count),
+        backgroundColor: brand, borderRadius: 4, maxBarThickness: 18 }]
+    },
+    options: {
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { backgroundColor: '#0f172a', padding: 10, cornerRadius: 8, displayColors: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 }, border: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 5 }, grid: { color: grid }, border: { display: false } }
+      }
+    }
+  });
+
+  function copyUrl() {
+    const inp = document.getElementById('pubUrl');
+    const btn = document.getElementById('copyBtn');
+    navigator.clipboard.writeText(inp.value).then(function () {
+      btn.innerHTML = '<i class="bi bi-check2"></i>';
+      setTimeout(function () { btn.innerHTML = '<i class="bi bi-clipboard"></i>'; }, 1400);
+    });
+  }
+</script>
+{% endblock %}

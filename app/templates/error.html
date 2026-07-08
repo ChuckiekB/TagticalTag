@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} · Tagtical{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-11 col-md-6 text-center py-5">
+    <div class="text-brand mb-2" style="font-size:2.4rem;line-height:1">
+      <i class="bi bi-exclamation-octagon"></i></div>
+    <h1 class="fw-bold mb-1" style="font-size:2.6rem">{{ code }}</h1>
+    <p class="text-muted mb-4">{{ message }}</p>
+    <a class="btn btn-brand" href="{{ url_for('index') }}">
+      <i class="bi bi-arrow-left me-1"></i>Back to safety</a>
+  </div>
+</div>
+{% endblock %}

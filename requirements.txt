@@ -1,0 +1,18 @@
+# --- Core framework ---
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-Migrate==4.0.7          # Alembic integration (flask db ...)
+alembic==1.13.2
+
+# --- Config / parsing ---
+python-dotenv==1.0.1
+user-agents==2.2.0            # RELIABLE device/browser/os parsing from UA
+
+# --- Database drivers ---
+# SQLite is built into Python (used automatically when DATABASE_URL is unset).
+psycopg2-binary==2.9.9        # PostgreSQL driver for production
+
+# --- Production WSGI server ---
+gunicorn==22.0.0
+whitenoise==6.7.0            # serves app/static/ with cache headers (no nginx/CDN needed)

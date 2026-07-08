@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ tenant.name }} · Tagtical{% endblock %}
+{% block content %}
+
+<div class="mb-3">
+  <a class="text-muted small" href="{{ url_for('admin.dashboard') }}">
+    <i class="bi bi-chevron-left"></i> Platform overview</a>
+</div>
+
+<div class="tg-page-head">
+  <div>
+    <h1>{{ tenant.name }}</h1>
+    <div class="sub d-flex align-items-center gap-2 flex-wrap mt-1">
+      <code>/{{ tenant.slug }}</code>
+      <span class="tg-pill muted text-uppercase">{{ tenant.plan }}</span>
+      {% if tenant.status == 'active' %}<span class="tg-pill ok"><span class="dot"></span>Active</span>
+      {% elif tenant.status == 'suspended' %}<span class="tg-pill warn"><span class="dot"></span>Suspended</span>
+      {% else %}<span class="tg-pill muted"><i class="bi bi-archive"></i>Archived</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card kpi h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Tags</span>
+        <span class="kpi-ic"><i class="bi bi-tags"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(tag_count) }}</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card kpi kpi-tint-2 h-100"><div class="card-body">
+      <div class="kpi-head"><span class="kpi-label">Taps</span>
+        <span class="kpi-ic"><i class="bi bi-hand-index-thumb"></i></span></div>
+      <div class="kpi-val">{{ '{:,}'.format(tap_count) }}</div>
+    </div></div>
+  </div>
+</div>
+
+<div class="card table-card mb-4">
+  <div class="card-header">Members</div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for user, role, membership in members %}
+        <tr>
+          <td class="fw-semibold">{{ user.name }}</td>
+          <td class="text-muted">{{ user.email }}</td>
+          <td><span class="tg-pill muted">{{ role.label }}</span></td>
+          <td>
+            {% if membership.status == 'active' %}<span class="tg-pill ok"><span class="dot"></span>Active</span>
+            {% else %}<span class="tg-pill muted"><span class="dot"></span>{{ membership.status }}</span>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4"><div class="tg-empty"><i class="bi bi-people"></i>No members.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Account status</div>
+  <div class="card-body d-flex gap-2 flex-wrap">
+    <form method="post" action="{{ url_for('admin.set_tenant_status', tenant_id=tenant.id) }}">
+      <input type="hidden" name="status" value="active">
+      <button class="btn btn-outline-success btn-sm" {% if tenant.status=='active' %}disabled{% endif %}>
+        <i class="bi bi-play-circle me-1"></i>Reactivate</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.set_tenant_status', tenant_id=tenant.id) }}">
+      <input type="hidden" name="status" value="suspended">
+      <button class="btn btn-outline-warning btn-sm" {% if tenant.status=='suspended' %}disabled{% endif %}>
+        <i class="bi bi-pause-circle me-1"></i>Suspend</button>
+    </form>
+    <form method="post" action="{{ url_for('admin.set_tenant_status', tenant_id=tenant.id) }}"
+          onsubmit="return confirm('Archive this tenant? Its tags stop resolving.');">
+      <input type="hidden" name="status" value="archived">
+      <button class="btn btn-outline-danger btn-sm" {% if tenant.status=='archived' %}disabled{% endif %}>
+        <i class="bi bi-archive me-1"></i>Archive</button>
+    </form>
+  </div>
+  <div class="card-footer text-muted small">
+    <i class="bi bi-info-circle me-1"></i>Suspending or archiving stops dynamic redirects for this tenant — a natural retention lever.
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Users · Tagtical{% endblock %}
+{% block content %}
+
+<div class="tg-page-head">
+  <div>
+    <h1>All users</h1>
+    <div class="sub">{{ users | length }} {{ 'user' if users | length == 1 else 'users' }} across every tenant</div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Platform</th><th>Status</th><th>Memberships</th></tr>
+      </thead>
+      <tbody>
+        {% for row in users %}
+        <tr>
+          <td class="fw-semibold">{{ row.user.name }}</td>
+          <td class="text-muted">{{ row.user.email }}</td>
+          <td>{% if row.user.is_platform_admin %}<span class="tg-pill" style="color:#4338ca;background:#eef2ff;border-color:#c7d2fe"><i class="bi bi-shield-lock"></i>Super admin</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+          <td>
+            {% if row.user.status=='active' %}<span class="tg-pill ok"><span class="dot"></span>Active</span>
+            {% else %}<span class="tg-pill muted"><span class="dot"></span>Disabled</span>{% endif %}
+          </td>
+          <td>
+            {% for m in row.memberships %}
+              <span class="tg-pill muted">{{ m.tenant }} · {{ m.role }}</span>
+            {% else %}<span class="text-muted">—</span>{% endfor %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5"><div class="tg-empty"><i class="bi bi-people"></i>No users yet.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
